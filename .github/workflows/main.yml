@@ -8,12 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Theos Official
-        run: |
-          bash -c "$(curl -fsSL https://githubusercontent.com)"
+      - uses: theos/setup-theos@v1
       - name: Build Tweak
         run: |
-          export THEOS="$HOME/theos"
           make
           mkdir -p output
           find .theos -name "RedirectAppSupport.dylib" -exec cp {} output/ \;
