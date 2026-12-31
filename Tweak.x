@@ -1,5 +1,15 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
+#include "fishhook.h"
+
+static NSArray<NSString *> *(*orig_NSSearchPathForDirectoriesInDomains)(NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask, BOOL expandTilde);
+
+NSArray<NSString *> *hook_NSSearchPathForDirectoriesInDomains(NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask, BOOL expandTilde) {
+    if (directory == NSApplicationSupportDirectory) {
+        directory = NSDocumentDirectory;
+    }
+    return orig_NSSearchPathForDirectoriesInDomains(directory, domainMask, expandTilde);
+}
 
 @implementation NSFileManager (RedirectAppSupport)
 
@@ -10,15 +20,13 @@
 
         SEL origSel1 = @selector(URLsForDirectory:inDomains:);
         SEL swizSel1 = @selector(mod_URLsForDirectory:inDomains:);
-        Method origMethod1 = class_getInstanceMethod(class, origSel1);
-        Method swizMethod1 = class_getInstanceMethod(class, swizSel1);
-        method_exchangeImplementations(origMethod1, swizMethod1);
+        method_exchangeImplementations(class_getInstanceMethod(class, origSel1), class_getInstanceMethod(class, swizSel1));
 
         SEL origSel2 = @selector(URLForDirectory:inDomain:appropriateForURL:create:error:);
         SEL swizSel2 = @selector(mod_URLForDirectory:inDomain:appropriateForURL:create:error:);
-        Method origMethod2 = class_getInstanceMethod(class, origSel2);
-        Method swizMethod2 = class_getInstanceMethod(class, swizSel2);
-        method_exchangeImplementations(origMethod2, swizMethod2);
+        method_exchangeImplementations(class_getInstanceMethod(class, origSel2), class_getInstanceMethod(class, swizSel2));
+
+        rebind_symbols((struct rebinding[1]){{"NSSearchPathForDirectoriesInDomains", (void *)hook_NSSearchPathForDirectoriesInDomains, (void **)&orig_NSSearchPathForDirectoriesInDomains}}, 1);
     });
 }
 
