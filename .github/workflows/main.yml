@@ -5,11 +5,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/theos/theos:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Theos
-        uses: waruhachi/theos-action@v2.6.5
       - name: Build Tweak
         run: |
           make
