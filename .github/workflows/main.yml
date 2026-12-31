@@ -8,7 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: theos/setup-theos@v1
+      - name: Setup Theos
+        uses: waruhachi/theos-action@v2.6.5
       - name: Build Tweak
         run: |
           make
