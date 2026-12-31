@@ -1,33 +1,39 @@
 #import <Foundation/Foundation.h>
-#import <substrate.h>
+#import <objc/runtime.h>
 
-static NSArray<NSURL *> *(*orig_URLsForDirectory)(id self, SEL _cmd, NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask);
-static NSArray<NSURL *> *hook_URLsForDirectory(id self, SEL _cmd, NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask) {
+@implementation NSFileManager (RedirectAppSupport)
+
++ (void)load {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        Class class = [self class];
+
+        SEL origSel1 = @selector(URLsForDirectory:inDomains:);
+        SEL swizSel1 = @selector(mod_URLsForDirectory:inDomains:);
+        Method origMethod1 = class_getInstanceMethod(class, origSel1);
+        Method swizMethod1 = class_getInstanceMethod(class, swizSel1);
+        method_exchangeImplementations(origMethod1, swizMethod1);
+
+        SEL origSel2 = @selector(URLForDirectory:inDomain:appropriateForURL:create:error:);
+        SEL swizSel2 = @selector(mod_URLForDirectory:inDomain:appropriateForURL:create:error:);
+        Method origMethod2 = class_getInstanceMethod(class, origSel2);
+        Method swizMethod2 = class_getInstanceMethod(class, swizSel2);
+        method_exchangeImplementations(origMethod2, swizMethod2);
+    });
+}
+
+- (NSArray<NSURL *> *)mod_URLsForDirectory:(NSSearchPathDirectory)directory inDomains:(NSSearchPathDomainMask)domainMask {
     if (directory == NSApplicationSupportDirectory) {
         directory = NSDocumentDirectory;
     }
-    return orig_URLsForDirectory(self, _cmd, directory, domainMask);
+    return [self mod_URLsForDirectory:directory inDomains:domainMask];
 }
 
-static NSURL *(*orig_URLForDirectory)(id self, SEL _cmd, NSSearchPathDirectory directory, NSSearchPathDomainMask domain, NSURL *url, BOOL shouldCreate, NSError **error);
-static NSURL *hook_URLForDirectory(id self, SEL _cmd, NSSearchPathDirectory directory, NSSearchPathDomainMask domain, NSURL *url, BOOL shouldCreate, NSError **error) {
+- (NSURL *)mod_URLForDirectory:(NSSearchPathDirectory)directory inDomain:(NSSearchPathDomainMask)domain appropriateForURL:(NSURL *)url create:(BOOL)shouldCreate error:(NSError **)error {
     if (directory == NSApplicationSupportDirectory) {
         directory = NSDocumentDirectory;
     }
-    return orig_URLForDirectory(self, _cmd, directory, domain, url, shouldCreate, error);
+    return [self mod_URLForDirectory:directory inDomain:domain appropriateForURL:url create:shouldCreate error:error];
 }
 
-static NSArray<NSString *> *(*orig_NSSearchPathForDirectoriesInDomains)(NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask, BOOL expandTilde);
-static NSArray<NSString *> *hook_NSSearchPathForDirectoriesInDomains(NSSearchPathDirectory directory, NSSearchPathDomainMask domainMask, BOOL expandTilde) {
-    if (directory == NSApplicationSupportDirectory) {
-        directory = NSDocumentDirectory;
-    }
-    return orig_NSSearchPathForDirectoriesInDomains(directory, domainMask, expandTilde);
-}
-
-%ctor {
-    Class fmClass = [NSFileManager class];
-    MSHookMessageEx(fmClass, @selector(URLsForDirectory:inDomains:), (IMP)hook_URLsForDirectory, (IMP *)&orig_URLsForDirectory);
-    MSHookMessageEx(fmClass, @selector(URLForDirectory:inDomain:appropriateForURL:create:error:), (IMP)hook_URLForDirectory, (IMP *)&orig_URLForDirectory);
-    MSHookFunction((void *)NSSearchPathForDirectoriesInDomains, (void *)hook_NSSearchPathForDirectoriesInDomains, (void **)&orig_NSSearchPathForDirectoriesInDomains);
-}
+@end
