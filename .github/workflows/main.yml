@@ -1,0 +1,28 @@
+name: Build Dylib
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com ~/theos
+          curl -LO https://github.com
+          unzip -q master.zip
+          mv sdks-master/*.sdk ~/theos/sdks/
+      - name: Build Tweak
+        env:
+          THEOS: ~/theos
+        run: |
+          make
+          mkdir -p output
+          cp .theos/obj/debug/RedirectAppSupport.dylib output/ || cp .theos/obj/RedirectAppSupport.dylib output/
+      - name: Upload Dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedirectAppSupport
+          path: output/RedirectAppSupport.dylib
