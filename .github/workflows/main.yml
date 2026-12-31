@@ -11,20 +11,20 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm unzip curl git
+          sudo apt-get install -y clang lld llvm unzip curl git perl
       - name: Install Theos
         run: |
-          git clone --recursive https://github.com ~/theos
-          curl -LO https://github.com
+          HOST="github.com"
+          git clone --recursive "https://${HOST}/theos/theos.git" "$HOME/theos"
+          curl -L "https://${HOST}/theos/sdks/archive/refs/heads/master.zip" -o master.zip
           unzip -q master.zip
-          mv sdks-master/*.sdk ~/theos/sdks/
+          mv sdks-master/*.sdk "$HOME/theos/sdks/"
       - name: Build Tweak
-        env:
-          THEOS: ~/theos
         run: |
+          export THEOS="$HOME/theos"
           make
           mkdir -p output
-          cp .theos/obj/debug/RedirectAppSupport.dylib output/ || cp .theos/obj/RedirectAppSupport.dylib output/
+          find .theos -name "RedirectAppSupport.dylib" -exec cp {} output/ \;
       - name: Upload Dylib
         uses: actions/upload-artifact@v4
         with:
