@@ -11,14 +11,17 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm unzip curl git perl
-      - name: Install Theos
+          sudo apt-get install -y unzip curl git perl xz-utils
+      - name: Install Theos and Toolchain
         run: |
           HOST="github.com"
           git clone --recursive "https://${HOST}/theos/theos.git" "$HOME/theos"
           curl -L "https://${HOST}/theos/sdks/archive/refs/heads/master.zip" -o master.zip
           unzip -q master.zip
           mv sdks-master/*.sdk "$HOME/theos/sdks/"
+          mkdir -p "$HOME/theos/toolchain/linux/iphone"
+          curl -L "https://${HOST}/CRKatri/llvm-project/releases/download/swift-5.3.2-RELEASE/iOSToolchain.tar.xz" -o toolchain.tar.xz
+          tar -xf toolchain.tar.xz -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1 || tar -xf toolchain.tar.xz -C "$HOME/theos/toolchain/"
       - name: Build Tweak
         run: |
           export THEOS="$HOME/theos"
@@ -30,3 +33,4 @@ jobs:
         with:
           name: RedirectAppSupport
           path: output/RedirectAppSupport.dylib
+
